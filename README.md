@@ -43,11 +43,24 @@ Le projet découple le moteur d'apprentissage, la simulation physique et les scr
 
 ### 1. Prérequis
 ```bash
-git clone [https://github.com/](https://github.com/)<ton-pseudo>/pytorch-double-dqn-arena.git
+git clone https://github.com/TheSTF/pytorch-double-dqn-arena.git
 cd pytorch-double-dqn-arena
-python -m venv .venv
-# Windows : .venv\Scripts\activate | Mac/Linux : source .venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Sous Windows, exécutez ces commandes dans PowerShell :
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Dans VS Code, sélectionnez ensuite l'interpréteur de cet environnement :
+**Python: Select Interpreter** > `.venv`.
 
 ### Enregistrer le GIF de démonstration et lancer les tests
 ```bash
