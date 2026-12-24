@@ -6,7 +6,7 @@ from agent.DQNAgent import DQNAgent
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-# --- Hyperparamètres d'Entraînement (À ajuster) ---
+# --- Hyperparamètres d'Entraînement ---
 EPISODES = 1000        # Nombre total d'épisodes à simuler
 BATCH_SIZE = 64        # Taille du mini-batch pour l'apprentissage
 GAMMA = 0.99           # Facteur d'actualisation
@@ -49,7 +49,7 @@ def train_agent():
             step_count += 1
             global_step += 1
 
-            # On stocke uniquement le vrai état terminal `done` (pas la troncature)
+            # On stocke uniquement l'etat  terminal `done`
             agent.remember(state, action, reward, next_state, done)
 
             # Apprentissage régulier pendant l'épisode
@@ -115,7 +115,7 @@ def plot_rewards(rewards):
     plt.show()
 
 if __name__ == '__main__':
-    # Pour éviter les erreurs de dépendance non installées, il est recommandé d'installer : 
+    # Pour éviter les erreurs de dépendance non installées, je recommande d'installer : 
     # pip install torch numpy pygame
     
     random.seed(42) # Seed pour la reproductibilité
