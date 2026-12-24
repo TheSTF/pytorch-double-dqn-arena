@@ -6,7 +6,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-# Hyperparamètres utilisés par défaut lors de la création de l’agent.
+# Hyperparamètres utilisés par défaut lors de la création de l’agent 
 LEARNING_RATE = 1e-3
 MEMORY_CAPACITY = 10000
 TARGET_UPDATE_FREQ = 100
@@ -93,6 +93,7 @@ class DQNAgent:
         next_state: np.ndarray,
         done: bool,
     ):
+        
         """Stocke une transition dans la mémoire de rejeu."""
         # Ajoute une transition à la mémoire de rejeu.
         # Lorsque la mémoire est pleine, la transition la plus ancienne est supprimée.
