@@ -7,6 +7,7 @@ import torch
 from agent.DQNAgent import DQNAgent
 from environment.SimpleEnv import SimpleEnv
 
+# Définit les noms lisibles des actions pour l’affichage dans le terminal.
 ACTION_NAMES = {
     0: "Haut ↑",
     1: "Bas ↓",
@@ -15,6 +16,7 @@ ACTION_NAMES = {
     4: "Inactif ·",
 }
 
+# Définit les symboles utilisés dans la carte de la politique.
 ACTION_ARROWS = {
     0: "↑",
     1: "↓",
@@ -29,11 +31,13 @@ def render_grid(size: int, agent_pos: tuple[int, int], target_pos: tuple[int, in
     ax, ay = agent_pos
     tx, ty = target_pos
 
+    # Affiche les bords supérieur et inférieur de la grille.
     border = "+" + "---+" * size
     print(border)
     for y in range(size):
         row = []
         for x in range(size):
+            # Affiche la position de l’agent, la cible ou une case vide.
             if (x, y) == (ax, ay) and (x, y) == (tx, ty):
                 cell = "★"  # Agent sur la cible
             elif (x, y) == (ax, ay):
@@ -58,6 +62,8 @@ def print_policy_map(agent: DQNAgent, size: int, target_pos: tuple[int, int]):
             if (x, y) == target_pos:
                 row.append(" T ")
             else:
+                # Pour chaque case, demande à l’agent l’action gloutonne à effectuer.
+                # epsilon=0 désactive complètement l’exploration aléatoire.
                 state = np.array([x, y], dtype=np.float32)
                 action = agent.choose_action(state, epsilon=0.0)
                 row.append(f" {ACTION_ARROWS[action]} ")
@@ -78,9 +84,13 @@ def run_visual_episodes(
     print(f"\n=== OBSERVATION EN DIRECT ({episodes} épisodes) ===")
     for ep in range(1, episodes + 1):
         state = env.reset()
+        # Conserve la position de départ pour calculer la distance optimale.
         start_pos = (int(state[0]), int(state[1]))
+
+        # Distance Manhattan entre le départ et la cible.
         optimal_steps = abs(target_pos[0] - start_pos[0]) + abs(target_pos[1] - start_pos[1])
 
+        # Initialise les compteurs avant chaque épisode.
         done = False
         steps = 0
         total_reward = 0.0
@@ -90,9 +100,11 @@ def run_visual_episodes(
         time.sleep(delay)
 
         while not done and steps < max_steps:
+            # Choisit une action sans exploration, puis applique cette action à l’environnement.
             action = agent.choose_action(state, epsilon=0.0)
             next_state, reward, done = env.step(action)
 
+            # Met à jour les statistiques de l’épisode.
             steps += 1
             total_reward += reward
             state = next_state
@@ -102,6 +114,7 @@ def run_visual_episodes(
             render_grid(env.size, pos, target_pos)
             time.sleep(delay)
 
+        # La cible est atteinte seulement si env.step() indique done=True.
         status = "✅ Cible atteinte" if done else "❌ Bloqué (boucle détectée)"
         print(f"Résultat : {status} en {steps} pas (récompense totale : {total_reward:+.1f})")
 
@@ -117,9 +130,14 @@ def run_benchmark(env: SimpleEnv, agent: DQNAgent, episodes: int = 100, max_step
     for _ in range(episodes):
         state = env.reset()
         start_pos = (int(state[0]), int(state[1]))
-        # Si l'agent démarre sur la cible, il faut au moins 1 step() pour déclencher done=True
-        optimal_steps = max(1, abs(target_pos[0] - start_pos[0]) + abs(target_pos[1] - start_pos[1]))
+        # Si l'agent démarre sur la cible, au moins une étape est nécessaire
+        # pour que l’environnement puisse retourner done=True.
+        optimal_steps = max(
+            1,
+            abs(target_pos[0] - start_pos[0]) + abs(target_pos[1] - start_pos[1]),
+        )
 
+        # Initialise les compteurs avant chaque épisode.
         done = False
         steps = 0
         total_reward = 0.0
@@ -127,14 +145,16 @@ def run_benchmark(env: SimpleEnv, agent: DQNAgent, episodes: int = 100, max_step
         while not done and steps < max_steps:
             action = agent.choose_action(state, epsilon=0.0)
             state, reward, done = env.step(action)
+            # Met à jour les statistiques de l’épisode.
             steps += 1
             total_reward += reward
 
-        rewards_list.append(total_reward)
+        # Enregistre les statistiques uniquement lorsque l’épisode est réussi.
         if done:
             successes += 1
             steps_list.append(steps)
             extra_steps_list.append(steps - optimal_steps)
+            rewards_list.append(total_reward)
 
     print(f"\n=== BENCHMARK QUANTITATIF ({episodes} épisodes, epsilon = 0.0) ===")
     print(f"Taux de réussite        : {successes}/{episodes} ({successes / episodes * 100:.1f} %)")
@@ -145,6 +165,7 @@ def run_benchmark(env: SimpleEnv, agent: DQNAgent, episodes: int = 100, max_step
 
 
 def main():
+    # Charge le modèle entraîné depuis le dossier models du projet.
     model_path = Path(__file__).resolve().parents[1] / "models" / "dqn_model.pth"
     if not model_path.exists():
         raise FileNotFoundError(
@@ -159,7 +180,9 @@ def main():
     target_pos = (env.size - 1, 0)
     print(f"Modèle chargé depuis : {model_path}")
 
+    # Désactive le calcul des gradients pendant l’évaluation.
     with torch.no_grad():
+        # Affiche la politique, lance des épisodes visibles puis réalise le benchmark.
         print_policy_map(agent, env.size, target_pos)
         run_visual_episodes(env, agent, episodes=3, max_steps=30, delay=0.35)
         run_benchmark(env, agent, episodes=100, max_steps=30)

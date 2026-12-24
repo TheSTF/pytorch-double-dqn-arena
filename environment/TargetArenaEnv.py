@@ -12,6 +12,7 @@ class TargetArenaEnv:
     """
 
     def __init__(self, size: int = 10, cell_size: int = 50, render_mode: bool = False, fps: int = 10):
+        # Initialise les dimensions de l'arène et le mode d'affichage.
         self.size = size
         self.cell_size = cell_size
         self.hud_height = 44
@@ -21,19 +22,21 @@ class TargetArenaEnv:
         self.fps = fps
         self.quit_requested = False
 
-        # Murs internes solides (bloquent le mouvement)
+        # Les murs sont solides : l'agent ne peut pas traverser ces cases.
         self.walls = {
             (3, 1), (3, 2), (3, 3), (3, 4),
             (6, 5), (6, 6), (6, 7), (6, 8),
             (1, 7), (2, 7),
         }
 
-        # Obstacles dangereux (fin d'épisode immédiate)
+        # Les obstacles sont mortels : entrer dans une de ces cases termine l'épisode.
         self.obstacles = {
             (1, 2), (5, 2), (4, 7), (8, 3),
         }
 
+        # Réunit les murs et les obstacles pour identifier toutes les cases interdites.
         self.blocked_cells = self.walls | self.obstacles
+        # Recherche les cases disponibles pour placer l'agent et la cible.
         self.free_cells = [
             (x, y)
             for x in range(self.size)
@@ -51,6 +54,7 @@ class TargetArenaEnv:
         self.target_pos = (self.size - 1, 0)
         self.reset()
 
+    # Initialise Pygame, la fenêtre, l'horloge et la police utilisée pour le HUD.
     def _init_pygame(self):
         pygame.init()
         self.screen = pygame.display.set_mode((self.width, self.height))
@@ -60,6 +64,7 @@ class TargetArenaEnv:
 
     def reset(self) -> np.ndarray:
         """Place l'agent et la cible sur deux cases libres distinctes."""
+        # Place l'agent et la cible sur deux cases libres différentes.
         self.agent_pos, self.target_pos = random.sample(self.free_cells, 2)
         return self._get_state()
 
@@ -67,11 +72,14 @@ class TargetArenaEnv:
         """Distance normalisée (0 = collé au mur) dans une direction donnée."""
         x, y = self.agent_pos
         dist = 0
+        # Mesure la distance jusqu'au prochain mur ou jusqu'au bord de l'arène.
         while True:
             x += dx
             y += dy
+
             if x < 0 or x >= self.size or y < 0 or y >= self.size or (x, y) in self.walls:
                 break
+
             dist += 1
         return dist / (self.size - 1)
 
@@ -101,12 +109,15 @@ class TargetArenaEnv:
             1.0 if (ax + 1, ay) in self.obstacles else 0.0,
         ]
 
+        # Construit l'état de 14 valeurs utilisé par le réseau DQN :
+        # 6 coordonnées, 4 distances aux murs et 4 détecteurs d'obstacles.
         return np.array(
             [ax_n, ay_n, tx_n, ty_n, dx_n, dy_n, *wall_sensors, *hazard_sensors],
             dtype=np.float32,
         )
 
     def step(self, action: int):
+        # Convertit l'action numérique en déplacement horizontal ou vertical.
         movements = {
             0: (0, -1),  # Haut
             1: (0, 1),   # Bas
@@ -117,6 +128,7 @@ class TargetArenaEnv:
         ax, ay = self.agent_pos
         tx, ty = self.target_pos
 
+        # Calcule la distance avant le déplacement pour guider la récompense.
         old_dist = abs(tx - ax) + abs(ty - ay)
         nx, ny = ax + dx, ay + dy
 
@@ -136,7 +148,7 @@ class TargetArenaEnv:
             done = True
             info["result"] = "obstacle"
 
-        # 3. Cible atteinte -> succès
+        # 3. Atteindre la cible donne une récompense élevée et termine l'épisode.
         elif (nx, ny) == self.target_pos:
             self.agent_pos = (nx, ny)
             reward = 20.0
@@ -155,6 +167,7 @@ class TargetArenaEnv:
         if not self.render_mode:
             return
 
+        # Vérifie si l'utilisateur a demandé la fermeture de la fenêtre.
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.quit_requested = True
@@ -208,6 +221,7 @@ class TargetArenaEnv:
         pygame.display.flip()
         self.clock.tick(self.fps)
 
+    # Ferme Pygame et libère les ressources graphiques.
     def close(self):
         if self.render_mode and self.screen is not None:
             pygame.quit()

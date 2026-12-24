@@ -1,8 +1,9 @@
 import numpy as np
 
 class SimpleEnv:
+
     """
-    Un environnement simulé basé sur une grille pour tester un agent DQN.
+    Un environnement simulé basé sur une grille pour tester l'agent DQN.
     L'état est la position (x, y) de l'agent dans un espace N x M.
     Les actions sont les déplacements : Haut, Bas, Gauche, Droite, ou Aucune.
     """
@@ -21,7 +22,7 @@ class SimpleEnv:
         Réinitialise l'environnement à un état initial aléatoire.
         Retourne l'état initial (observation).
         """
-        # Position initiale : coin supérieur gauche par défaut ou aléatoire
+        # Position initiale choisie au hasard dans la grille.
         self._current_state = np.array(
             [np.random.randint(0, self.size), np.random.randint(0, self.size)],
             dtype=np.float32
@@ -39,11 +40,11 @@ class SimpleEnv:
 
         # Déterminer le déplacement en fonction de l'action
         movements = {
-            0: (0, -1),  # Haut (diminuer y)
-            1: (0, 1),   # Bas (augmenter y)
-            2: (-1, 0),  # Gauche (diminuer x)
-            3: (1, 0),   # Droite (augmenter x)
-            4: (0, 0)    # Inactif
+            0: (0, -1),  # Haut
+            1: (0, 1),   # Bas
+            2: (-1, 0),  # Gauche
+            3: (1, 0),   # Droite
+            4: (0, 0)    # Reste sur place
         }
 
         dx, dy = movements[action]
@@ -59,13 +60,14 @@ class SimpleEnv:
         new_state = np.array([next_x, next_y]).astype(np.float32)
 
         # Calcul de la récompense et du terminal (ici, atteindre le coin opposé au départ ou rester bloqué)
-        reward = -1.0  # Pénalité par pas pour encourager l'efficacité
+        # Pénalité à chaque étape pour encourager un trajet court.
+        reward = -1.0
         done = False
         
-        # Exemple simple de condition d'arrêt : si on atteint un coin prédéfini (ex: bas-droite)
-        if next_x >= self.size - 1 and next_y <= 0: # Simplification de la cible pour l'exemple
-             reward = 10.0
-             done = True
+        # Le coin supérieur droit est la cible de cet environnement.
+        if next_x >= self.size - 1 and next_y <= 0:
+            reward = 10.0
+            done = True
 
         self._current_state = new_state
         return new_state, reward, done
@@ -79,7 +81,7 @@ class SimpleEnv:
     def current_state(self):
         return self._current_state
 
-# --- Exemple de test (à commenter lors de l'intégration) ---
+# --- Exemple de test ---
 if __name__ == '__main__':
     env = SimpleEnv(size=5)
     print("--- Test d'initialisation et de reset ---")
@@ -87,6 +89,7 @@ if __name__ == '__main__':
     print(f"État initial: {initial_state}")
 
     # Simuler 3 étapes : aller vers le coin bas-droit (ex: actions 3, 1, 0)
+    
     actions_to_test = [3, 1, 0] # Droite -> Bas -> Haut
     current_state = initial_state
     for i, action in enumerate(actions_to_test):

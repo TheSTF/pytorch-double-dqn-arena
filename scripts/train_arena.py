@@ -28,35 +28,37 @@ EVAL_EPISODES = 100
 
 def evaluate_greedy(agent: DQNAgent, episodes: int = EVAL_EPISODES) -> tuple[float, int, int]:
     """Évalue la politique déterministe (epsilon = 0.0) sur un environnement dédié."""
+    # Évalue la politique sans exploration avec un environnement indépendant.
     eval_env = TargetArenaEnv(size=10, render_mode=False)
+
+    # Compteurs des trois résultats possibles.
     targets = 0
     obstacles = 0
     timeouts = 0
 
     agent.q_network.eval()
-    try:
-        with torch.no_grad():
-            for _ in range(episodes):
-                state = eval_env.reset()
-                done = False
-                steps = 0
-                result = "timeout"
+    # Désactive les opérations de calcul de gradient pendant l’évaluation.
+    with torch.no_grad():
+        for _ in range(episodes):
+            state = eval_env.reset()
+            done = False
+            steps = 0
+            result = "timeout"
 
-                while not done and steps < MAX_STEPS_PER_EPISODE:
-                    action = agent.choose_action(state, epsilon=0.0)
-                    state, _, done, info = eval_env.step(action)
-                    steps += 1
-                    if done:
-                        result = info["result"]
+            while not done and steps < MAX_STEPS_PER_EPISODE:
+                action = agent.choose_action(state, epsilon=0.0)
+                state, _, done, info = eval_env.step(action)
+                steps += 1
+                if done:
+                    result = info["result"]
 
-                if result == "target":
-                    targets += 1
-                elif result == "obstacle":
-                    obstacles += 1
-                else:
-                    timeouts += 1
-    finally:
-        agent.q_network.train()
+            if result == "target":
+                targets += 1
+            elif result == "obstacle":
+                obstacles += 1
+            else:
+                timeouts += 1
+    agent.q_network.train()
 
     success_rate = targets / episodes * 100.0
     return success_rate, obstacles, timeouts
@@ -168,6 +170,7 @@ def plot_history(rewards, successes, eval_episodes, eval_rates):
     ax1.legend()
 
     # Graphique 2 : Taux de réussite (entraînement vs évaluation sans hasard)
+
     if len(successes) >= window:
         avg_s = np.convolve(successes, np.ones(window) / window, mode="valid") * 100.0
         ax2.plot(
@@ -190,7 +193,7 @@ def plot_history(rewards, successes, eval_episodes, eval_rates):
             label=f"Évaluation sans hasard (ε = 0.0, {EVAL_EPISODES} ép.)",
         )
 
-    ax2.set_xlabel("Épisode")
+    ax2.set_xlabel("Épisode") 
     ax2.set_ylabel("Réussite (%)")
     ax2.set_ylim(-5, 105)
     ax2.grid(True)
